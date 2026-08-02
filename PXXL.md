@@ -4,6 +4,8 @@ FounderOS is configured as a Node.js / Next.js web service.
 
 ## Project settings
 
+The repository includes `pxxl.toml`, which pins these values for GitHub-backed builds.
+
 - Repository: `Akosempire/founderos`
 - Branch: `main`
 - Base directory: leave empty

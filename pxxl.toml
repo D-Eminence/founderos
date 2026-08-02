@@ -1,0 +1,10 @@
+[build]
+language = "javascript"
+framework = "nextjs"
+packageManager = "npm"
+nodeVersion = "20"
+baseDirectory = "/"
+port = 3000
+installCommand = "npm install"
+buildCommand = "npm run build"
+startCommand = "npm start"
