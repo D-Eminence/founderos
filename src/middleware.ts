@@ -14,6 +14,17 @@ import { getToken } from "next-auth/jwt";
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  const canonicalUrl = process.env.APP_URL;
+  if (process.env.NODE_ENV === "production" && canonicalUrl && pathname !== "/api/health") {
+    const canonical = new URL(canonicalUrl);
+    if (req.nextUrl.host !== canonical.host || req.nextUrl.protocol !== canonical.protocol) {
+      const destination = req.nextUrl.clone();
+      destination.protocol = canonical.protocol;
+      destination.host = canonical.host;
+      return NextResponse.redirect(destination, 308);
+    }
+  }
+
   const token = await getToken({
     req,
     secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET,
@@ -23,7 +34,12 @@ export async function middleware(req: NextRequest) {
   const hasCompletedOnboarding = token?.hasCompletedOnboarding === true;
 
   const isAuthRoute =
-    pathname.startsWith("/login") || pathname.startsWith("/api/auth");
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/register") ||
+    pathname.startsWith("/verify-email") ||
+    pathname.startsWith("/forgot-password") ||
+    pathname.startsWith("/reset-password") ||
+    pathname.startsWith("/api/auth");
   const isOnboarding = pathname.startsWith("/onboarding");
   const isDashboard = pathname.startsWith("/dashboard");
 

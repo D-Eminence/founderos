@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -11,7 +11,14 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("reset") === "1") setMessage("Password updated. You can now sign in.");
+    else if (params.get("verified") === "1") setMessage("Email verified. You can now sign in.");
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,6 +30,7 @@ export default function LoginPage() {
         email,
         password,
         redirect: false,
+        callbackUrl: new URLSearchParams(window.location.search).get("callbackUrl") || "/dashboard",
       });
 
       if (result?.error) {
@@ -32,7 +40,7 @@ export default function LoginPage() {
       }
 
       // Successful login → middleware will redirect based on onboarding status
-      router.push("/dashboard");
+      router.push(result?.url || "/dashboard");
       router.refresh();
     } catch (err) {
       setError("Something went wrong. Please try again.");
@@ -80,10 +88,18 @@ export default function LoginPage() {
                 placeholder="••••••••"
                 className="w-full h-11 px-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
               />
+              <div className="mt-2 text-right">
+                <Link href="/forgot-password" className="text-sm font-medium text-[var(--color-primary)] hover:underline">
+                  Forgot password?
+                </Link>
+              </div>
             </div>
 
+            {message && (
+              <p role="status" className="text-sm text-emerald-700">{message}</p>
+            )}
             {error && (
-              <p className="text-sm text-[var(--color-danger)]">{error}</p>
+              <p role="alert" className="text-sm text-[var(--color-danger)]">{error}</p>
             )}
 
             <button

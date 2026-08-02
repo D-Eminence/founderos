@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import "@/styles/globals.css";
 import { SessionProvider } from "@/components/providers/SessionProvider";
+import { getAppUrl } from "@/lib/app-url";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getAppUrl()),
   title: "FounderOS — Operating System for Startup Founders",
   description:
     "Transparency, accountability, governance and performance tracking for co-founders. Ownership meets responsibility.",

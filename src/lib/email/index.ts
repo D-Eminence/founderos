@@ -8,6 +8,8 @@
  *   EMAIL_FROM="FounderOS <noreply@yourdomain.com>"
  */
 
+import { getAppUrl } from "@/lib/app-url";
+
 export type EmailAttachment = {
   filename: string;
   content: Buffer | string; // Buffer or base64 string
@@ -111,14 +113,25 @@ export async function sendOtpEmail(opts: { email: string; code: string }) {
   });
 }
 
+export async function sendPasswordResetEmail(opts: {
+  email: string;
+  resetUrl: string;
+}) {
+  return sendEmail({
+    to: opts.email,
+    subject: "Reset your FounderOS password",
+    text: `Reset your FounderOS password using this link: ${opts.resetUrl}\n\nThis link expires in 30 minutes. If you did not request a reset, you can ignore this email.`,
+    html: `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px"><h2 style="color:#0F766E">Reset your password</h2><p>We received a request to reset your FounderOS password.</p><p style="margin:28px 0"><a href="${opts.resetUrl}" style="background:#0F766E;color:white;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:600">Choose a new password</a></p><p style="color:#71717A">This link expires in 30 minutes and can only be used once. If you did not request it, you can ignore this email.</p></div>`,
+  });
+}
+
 export async function sendNotificationEmail(opts: {
   email: string;
   title: string;
   body?: string;
   link?: string;
 }) {
-  const appUrl =
-    process.env.NEXTAUTH_URL || process.env.AUTH_URL || "http://localhost:3000";
+  const appUrl = getAppUrl();
   const link = opts.link ? `${appUrl}${opts.link}` : appUrl;
 
   return sendEmail({
@@ -152,8 +165,7 @@ export async function sendMonthlyReportEmail(opts: {
   pdfBuffer: Buffer;
   filename: string;
 }) {
-  const appUrl =
-    process.env.NEXTAUTH_URL || process.env.AUTH_URL || "http://localhost:3000";
+  const appUrl = getAppUrl();
 
   return sendEmail({
     to: opts.to,

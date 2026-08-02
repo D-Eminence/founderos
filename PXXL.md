@@ -13,8 +13,9 @@ FounderOS is configured as a Node.js / Next.js web service.
 - Port: use Pxxl's injected `PORT` value (the start script binds to it on `0.0.0.0`)
 - Health endpoint: `/api/health`
 
-The start command runs `prisma db push` before starting Next.js. This safely applies the
-current Prisma schema on a new database and is repeatable across deployments.
+The build generates a PostgreSQL Prisma schema from the local SQLite schema. The start
+command runs `prisma db push` against that generated schema before starting Next.js. This
+safely applies the current schema on a new database and is repeatable across deployments.
 
 ## Required environment variables
 
@@ -23,8 +24,9 @@ Add these in the Pxxl project's Environment Variables panel before the first dep
 ```env
 DATABASE_URL=postgresql://...
 AUTH_SECRET=...
-AUTH_URL=https://your-project.pxxl.pro
-NEXTAUTH_URL=https://your-project.pxxl.pro
+APP_URL=https://founderos.pxxlspace.cv
+AUTH_URL=https://founderos.pxxlspace.cv
+NEXTAUTH_URL=https://founderos.pxxlspace.cv
 NEXTAUTH_SECRET=...
 EMAIL_PROVIDER=sendhiiv
 SENDHIIV_API_KEY=...
@@ -40,8 +42,16 @@ S3_PUBLIC_URL=...
 ```
 
 Use either Pxxl managed PostgreSQL or Neon and copy its external connection URL into
-`DATABASE_URL`. Do not use `localhost`. Update both auth URL values when attaching a custom
-domain, then redeploy.
+`DATABASE_URL`. Do not use `localhost`. The three application/auth URL values must remain
+`https://founderos.pxxlspace.cv`, then redeploy after changing them.
+
+## Custom domain routing
+
+In Pxxl, attach `founderos.pxxlspace.cv` to the FounderOS project from the project's
+Domains tab. Confirm the project port matches Pxxl's injected `PORT`, enable Force HTTPS,
+then use **Resync Proxy** from the domain page. Confirm SSL shows **Covered**. The app sends
+a permanent redirect from any alternate production hostname to the canonical custom domain;
+`/api/health` is excluded so Pxxl can probe the container directly.
 
 Production containers do not have durable local file storage. Configure S3-compatible
 storage (AWS S3 or Cloudflare R2) before enabling file uploads.
