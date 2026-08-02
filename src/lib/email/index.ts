@@ -5,7 +5,8 @@
  *   EMAIL_PROVIDER=sendhiiv | resend | console
  *   SENDHIIV_API_KEY=...
  *   RESEND_API_KEY=...
- *   EMAIL_FROM="FounderOS <noreply@yourdomain.com>"
+ *   EMAIL_FROM="FounderOS <noreply@yourdomain.com>" (optional for SendHiiv;
+ *   omit it to use SendHiiv's shared verified sender)
  */
 
 import { getAppUrl } from "@/lib/app-url";
@@ -28,7 +29,10 @@ export async function sendEmail(
   params: SendParams
 ): Promise<{ ok: boolean; id?: string; error?: string }> {
   const provider = process.env.EMAIL_PROVIDER || "console";
-  const from = process.env.EMAIL_FROM || "FounderOS <noreply@founderos.local>";
+  const configuredFrom = process.env.EMAIL_FROM?.trim();
+  const from =
+    configuredFrom ||
+    (provider === "sendhiiv" ? undefined : "FounderOS <noreply@founderos.local>");
   const toList = Array.isArray(params.to) ? params.to : [params.to];
 
   // Always log in console mode, or when explicitly set
@@ -59,12 +63,15 @@ export async function sendEmail(
 
     try {
       const payload: any = {
-        from,
         to: toList,
         subject: params.subject,
         html: params.html,
         text: params.text,
       };
+
+      // SendHiiv supplies a shared verified sender when `from` is omitted.
+      // A custom `from` must only be used after its domain is verified.
+      if (from) payload.from = from;
 
       if (params.attachments?.length) {
         payload.attachments = params.attachments.map((a) => ({
