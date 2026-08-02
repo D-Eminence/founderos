@@ -34,7 +34,7 @@ export const authOptions: NextAuthOptions = {
           where: { email },
         });
 
-        if (!user || !user.password) {
+        if (!user || !user.password || !user.emailVerified) {
           // User doesn't exist or is OAuth-only
           return null;
         }

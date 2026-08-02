@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { signIn } from "next-auth/react";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -34,6 +33,11 @@ export default function RegisterPage() {
 
       const data = await res.json();
 
+      if (data.requiresVerification) {
+        router.push(`/verify-email?email=${encodeURIComponent(form.email)}`);
+        return;
+      }
+
       if (!res.ok) {
         setError(data.error || "Registration failed");
         setLoading(false);
@@ -41,13 +45,10 @@ export default function RegisterPage() {
       }
 
       // Auto sign-in after successful registration
-      const result = await signIn("credentials", {
-        email: form.email,
-        password: form.password,
-        redirect: false,
-      });
+      router.push(`/verify-email?email=${encodeURIComponent(form.email)}`);
+      return;
 
-      if (result?.error) {
+      if (false) {
         // Account created but auto-login failed → send to login
         router.push("/login?registered=1");
         return;

@@ -2,7 +2,8 @@
  * Email delivery abstraction for FounderOS.
  *
  * Env:
- *   EMAIL_PROVIDER=resend | console
+ *   EMAIL_PROVIDER=sendhiiv | resend | console
+ *   SENDHIIV_API_KEY=...
  *   RESEND_API_KEY=...
  *   EMAIL_FROM="FounderOS <noreply@yourdomain.com>"
  */
@@ -43,11 +44,15 @@ export async function sendEmail(
     return { ok: true, id: `console-${Date.now()}` };
   }
 
-  if (provider === "resend") {
-    const key = process.env.RESEND_API_KEY;
+  if (provider === "resend" || provider === "sendhiiv") {
+    const isSendhiiv = provider === "sendhiiv";
+    const key = isSendhiiv
+      ? process.env.SENDHIIV_API_KEY
+      : process.env.RESEND_API_KEY;
     if (!key) {
-      console.error("RESEND_API_KEY missing");
-      return { ok: false, error: "RESEND_API_KEY missing" };
+      const variable = isSendhiiv ? "SENDHIIV_API_KEY" : "RESEND_API_KEY";
+      console.error(`${variable} missing`);
+      return { ok: false, error: `${variable} missing` };
     }
 
     try {
@@ -70,7 +75,10 @@ export async function sendEmail(
         }));
       }
 
-      const res = await fetch("https://api.resend.com/emails", {
+      const endpoint = isSendhiiv
+        ? "https://api.sendhiiv.com/api/v1/messages"
+        : "https://api.resend.com/emails";
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${key}`,
@@ -80,18 +88,27 @@ export async function sendEmail(
       });
       const data = await res.json();
       if (!res.ok) {
-        console.error("Resend API error:", data);
-        return { ok: false, error: data?.message || "Resend failed" };
+        console.error(`${provider} API error:`, data);
+        return { ok: false, error: data?.message || `${provider} failed` };
       }
       return { ok: true, id: data.id };
     } catch (e: any) {
-      console.error("Resend error:", e);
-      return { ok: false, error: e?.message || "Resend exception" };
+      console.error(`${provider} error:`, e);
+      return { ok: false, error: e?.message || `${provider} exception` };
     }
   }
 
   console.warn(`Unknown EMAIL_PROVIDER: ${provider}`);
   return { ok: false, error: `Unknown provider: ${provider}` };
+}
+
+export async function sendOtpEmail(opts: { email: string; code: string }) {
+  return sendEmail({
+    to: opts.email,
+    subject: `${opts.code} is your FounderOS verification code`,
+    text: `Your FounderOS verification code is ${opts.code}. It expires in 10 minutes.`,
+    html: `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px"><h2 style="color:#0F766E">Verify your email</h2><p>Enter this code in FounderOS:</p><div style="font-size:32px;font-weight:700;letter-spacing:8px;padding:18px 0">${opts.code}</div><p style="color:#71717A">This code expires in 10 minutes. If you did not request it, you can ignore this email.</p></div>`,
+  });
 }
 
 export async function sendNotificationEmail(opts: {
