@@ -13,10 +13,10 @@ FounderOS is configured as a Node.js / Next.js web service.
 - Port: use Pxxl's injected `PORT` value (the start script binds to it on `0.0.0.0`)
 - Health endpoint: `/api/health`
 
-The build generates a PostgreSQL Prisma schema and synchronizes it with
-`prisma db push --skip-generate` before compiling Next.js. Destructive changes are not
-accepted. The runtime start command runs only `next start`, keeping database tooling out of
-Pxxl's supervised web-process lifecycle.
+The build generates the PostgreSQL Prisma client before compiling Next.js. Production schema
+changes are applied separately through reviewed Supabase migrations. The runtime start command
+runs only `next start`, keeping database tooling out of Pxxl's build and supervised web-process
+lifecycle.
 
 ## Required environment variables
 
