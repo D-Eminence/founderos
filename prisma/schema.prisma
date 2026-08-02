@@ -20,13 +20,13 @@ model User {
   email         String    @unique
   emailVerified DateTime?
   image         String?
-  password      String?   // hashed with bcrypt – null for OAuth-only users
+  password      String? // hashed with bcrypt – null for OAuth-only users
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  accounts      Account[]
-  sessions      Session[]
-  founders      Founder[] // A user can be founder in multiple companies
+  accounts Account[]
+  sessions Session[]
+  founders Founder[] // A user can be founder in multiple companies
 
   @@map("users")
 }
@@ -75,56 +75,74 @@ model VerificationToken {
 // ─────────────────────────────────────────────────────────────
 
 model Company {
-  id          String   @id @default(cuid())
-  name        String
-  slug        String   @unique
-  description String?
-  logoUrl     String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  name               String
+  slug               String   @unique
+  description        String?
+  logoUrl            String?
+  stage              String?
+  industry           String?
+  country            String?
+  timeZone           String?
+  totalFounders      Int?
+  objectives         String?
+  transparencyPolicy String?
+  setupCompleted     Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
-  founders    Founder[]
-  agreements  FounderAgreement[]
-  tasks       Task[]
-  equityAdjustments EquityAdjustment[]
-  auditLogs   AuditLog[]
-  voteProposals VoteProposal[]
-  investors    Investor[]
-  boardMembers BoardMember[]
-  boardMeetings BoardMeeting[]
+  founders           Founder[]
+  agreements         FounderAgreement[]
+  tasks              Task[]
+  equityAdjustments  EquityAdjustment[]
+  auditLogs          AuditLog[]
+  voteProposals      VoteProposal[]
+  investors          Investor[]
+  boardMembers       BoardMember[]
+  boardMeetings      BoardMeeting[]
+  invitations        FounderInvitation[]
+  contentSubmissions ContentSubmission[]
 
   @@map("companies")
 }
 
 model Founder {
-  id                    String        @id @default(cuid())
-  userId                String
-  companyId             String
-  name                  String
-  email                 String
-  role                  String        // "Co-Founder", "CEO", "CTO", etc.
-  department            String?
-  photoUrl              String?
-  founderSince          DateTime      @default(now())
-  currentEquity         Float         @default(20.0) // percentage
-  contributionScore     Float         @default(100.0)
-  weeklyScore           Float         @default(100.0)
-  monthlyScore          Float         @default(100.0)
-  status                FounderStatus @default(AVAILABLE)
-  hasCompletedOnboarding Boolean      @default(false)
-  createdAt             DateTime      @default(now())
-  updatedAt             DateTime      @updatedAt
+  id                      String        @id @default(cuid())
+  userId                  String
+  companyId               String
+  name                    String
+  email                   String
+  role                    String // "Co-Founder", "CEO", "CTO", etc.
+  department              String?
+  primaryResponsibility   String?
+  responsibilities        String?
+  availability            String?
+  country                 String?
+  timeZone                String?
+  notificationPreferences Json?
+  photoUrl                String?
+  founderSince            DateTime      @default(now())
+  currentEquity           Float         @default(20.0) // percentage
+  contributionScore       Float         @default(100.0)
+  weeklyScore             Float         @default(100.0)
+  monthlyScore            Float         @default(100.0)
+  status                  FounderStatus @default(AVAILABLE)
+  hasCompletedOnboarding  Boolean       @default(false)
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
 
-  user                  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  company               Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  agreements            FounderAgreement[]
-  assignedTasks         Task[]        @relation("AssignedTo")
-  createdTasks          Task[]        @relation("AssignedBy")
-  equityAdjustments     EquityAdjustment[]
-  verifiedDefaults      VerifiedDefault[]
-  weeklyContributions   WeeklyContribution[]
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company             Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  agreements          FounderAgreement[]
+  assignedTasks       Task[]               @relation("AssignedTo")
+  createdTasks        Task[]               @relation("AssignedBy")
+  equityAdjustments   EquityAdjustment[]
+  verifiedDefaults    VerifiedDefault[]
+  weeklyContributions WeeklyContribution[]
+  contentSubmissions  ContentSubmission[]
 
-  @@unique([userId, companyId])
+  @@unique([userId])
+  @@unique([companyId, email])
   @@map("founders")
 }
 
@@ -140,30 +158,54 @@ enum FounderStatus {
 // ─────────────────────────────────────────────────────────────
 
 model FounderAgreement {
-  id            String   @id @default(cuid())
+  id            String @id @default(cuid())
   founderId     String
   companyId     String
-  version       String   // e.g. "1.0.0"
-  documentHash  String   // SHA-256 of the agreement content at signing time
-  agreementType String   // "FOUNDER_AGREEMENT" | "EQUITY_AGREEMENT" | "ACCOUNTABILITY_POLICY" etc.
+  version       String // e.g. "1.0.0"
+  documentHash  String // SHA-256 of the agreement content at signing time
+  agreementType String // "FOUNDER_AGREEMENT" | "EQUITY_AGREEMENT" | "ACCOUNTABILITY_POLICY" etc.
 
   // Electronic signature data
-  fullName      String
-  signedAt      DateTime @default(now())
-  ipAddress     String
-  device        String
-  userAgent     String?
+  fullName  String
+  signedAt  DateTime @default(now())
+  ipAddress String
+  device    String
+  userAgent String?
 
   // Confirmations (stored as JSON for flexibility)
-  confirmations Json     // { readUnderstood: true, responsibilities: true, ... }
+  confirmations      Json // { readUnderstood: true, responsibilities: true, ... }
+  equityAtAcceptance Float?
 
   // Permanent - never delete
-  createdAt     DateTime @default(now())
+  createdAt DateTime @default(now())
 
-  founder       Founder  @relation(fields: [founderId], references: [id], onDelete: Restrict)
-  company       Company  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  founder Founder @relation(fields: [founderId], references: [id], onDelete: Restrict)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
 
+  @@unique([founderId, agreementType, version])
   @@map("founder_agreements")
+}
+
+model FounderInvitation {
+  id                    String    @id @default(cuid())
+  companyId             String
+  invitedById           String
+  email                 String
+  proposedRole          String
+  primaryResponsibility String?
+  proposedEquity        Float
+  personalMessage       String?
+  tokenHash             String    @unique
+  expiresAt             DateTime
+  acceptedAt            DateTime?
+  revokedAt             DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@index([companyId, email])
+  @@map("founder_invitations")
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -171,48 +213,61 @@ model FounderAgreement {
 // ─────────────────────────────────────────────────────────────
 
 model Task {
-  id                String       @id @default(cuid())
-  companyId         String
-  title             String
-  description       String?
-  priority          TaskPriority @default(MEDIUM)
-  status            TaskStatus   @default(TODO)
-  projectId         String?
-  milestoneId       String?
-  assignedById      String
-  assignedToId      String
-  assignedAt        DateTime     @default(now())
-  dueDate           DateTime?
-  estimatedHours    Float?
+  id                 String        @id @default(cuid())
+  companyId          String
+  title              String
+  description        String?
+  priority           TaskPriority  @default(MEDIUM)
+  status             TaskStatus    @default(ASSIGNED)
+  projectId          String?
+  milestoneId        String?
+  assignedById       String
+  assignedToId       String
+  assignedAt         DateTime      @default(now())
+  dueDate            DateTime?
+  originalDueDate    DateTime?
+  reviewerId         String?
+  estimatedHours     Float?
   acceptanceCriteria String?
-  deliverables      String?
-  approvalRequired  Boolean      @default(false)
-  completedAt       DateTime?
-  reviewStatus      ReviewStatus?
-  createdAt         DateTime     @default(now())
-  updatedAt         DateTime     @updatedAt
+  deliverables       String?
+  approvalRequired   Boolean       @default(false)
+  completedAt        DateTime?
+  acceptedAt         DateTime?
+  submittedAt        DateTime?
+  reviewedAt         DateTime?
+  archivedAt         DateTime?
+  reviewStatus       ReviewStatus?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
-  company           Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  assignedBy        Founder      @relation("AssignedBy", fields: [assignedById], references: [id])
-  assignedTo        Founder      @relation("AssignedTo", fields: [assignedToId], references: [id])
+  company           Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  assignedBy        Founder                @relation("AssignedBy", fields: [assignedById], references: [id])
+  assignedTo        Founder                @relation("AssignedTo", fields: [assignedToId], references: [id])
   activities        TaskActivity[]
   comments          TaskComment[]
   attachments       TaskAttachment[]
-  dependencies      TaskDependency[] @relation("TaskDependencies")
-  dependents        TaskDependency[] @relation("DependentTasks")
+  dependencies      TaskDependency[]       @relation("TaskDependencies")
+  dependents        TaskDependency[]       @relation("DependentTasks")
   extensionRequests TaskExtensionRequest[]
   verifiedDefaults  VerifiedDefault[]
+  submissions       TaskSubmission[]
 
   @@map("tasks")
 }
 
 enum TaskStatus {
-  TODO
+  DRAFT
+  ASSIGNED
+  ACCEPTED
   IN_PROGRESS
   BLOCKED
-  REVIEW
+  SUBMITTED
+  IN_REVIEW
+  CHANGES_REQUESTED
   COMPLETED
-  REJECTED
+  OVERDUE
+  DEFAULT_REVIEW
+  DEFAULTED
   ARCHIVED
 }
 
@@ -237,9 +292,28 @@ model TaskActivity {
   metadata  Json?
   createdAt DateTime @default(now())
 
-  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@map("task_activities")
+}
+
+model TaskSubmission {
+  id            String       @id @default(cuid())
+  taskId        String
+  submittedById String
+  reviewerId    String?
+  evidenceType  String
+  evidenceUrl   String
+  comment       String?
+  reviewStatus  ReviewStatus @default(PENDING)
+  reviewComment String?
+  submittedAt   DateTime     @default(now())
+  reviewedAt    DateTime?
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, submittedAt])
+  @@map("task_submissions")
 }
 
 model TaskComment {
@@ -250,54 +324,62 @@ model TaskComment {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@map("task_comments")
 }
 
 model TaskAttachment {
-  id          String   @id @default(cuid())
-  taskId      String
+  id           String   @id @default(cuid())
+  taskId       String
   uploadedById String
-  fileName    String
-  fileUrl     String
-  fileSize    Int?
-  mimeType    String?
-  createdAt   DateTime @default(now())
+  fileName     String
+  fileUrl      String
+  fileSize     Int?
+  mimeType     String?
+  createdAt    DateTime @default(now())
 
-  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@map("task_attachments")
 }
 
 model TaskDependency {
-  id            String @id @default(cuid())
-  taskId        String
-  dependsOnId   String  // the task that must be completed first
+  id          String @id @default(cuid())
+  taskId      String
+  dependsOnId String // the task that must be completed first
 
-  task          Task   @relation("TaskDependencies", fields: [taskId], references: [id], onDelete: Cascade)
-  dependsOn     Task   @relation("DependentTasks", fields: [dependsOnId], references: [id], onDelete: Cascade)
+  task      Task @relation("TaskDependencies", fields: [taskId], references: [id], onDelete: Cascade)
+  dependsOn Task @relation("DependentTasks", fields: [dependsOnId], references: [id], onDelete: Cascade)
 
   @@unique([taskId, dependsOnId])
   @@map("task_dependencies")
 }
-
 
 // ─────────────────────────────────────────────────────────────
 // Accountability & Equity (Phase 3/4 ready)
 // ─────────────────────────────────────────────────────────────
 
 model VerifiedDefault {
-  id          String       @id @default(cuid())
-  founderId   String
-  taskId      String
-  stage       DefaultStage @default(FRIENDLY_REMINDER)
-  notes       String?
-  recordedAt  DateTime     @default(now())
+  id              String       @id @default(cuid())
+  founderId       String
+  taskId          String
+  stage           DefaultStage @default(FRIENDLY_REMINDER)
+  notes           String?
+  dueDate         DateTime?
+  graceEndsAt     DateTime?
+  founderResponse String?
+  evidence        String?
+  agreementClause String?
+  decision        String?
+  decidedById     String?
+  decidedAt       DateTime?
+  recordedAt      DateTime     @default(now())
 
-  founder     Founder      @relation(fields: [founderId], references: [id])
-  task        Task         @relation(fields: [taskId], references: [id])
+  founder Founder @relation(fields: [founderId], references: [id])
+  task    Task    @relation(fields: [taskId], references: [id])
 
+  @@unique([taskId])
   @@map("verified_defaults")
 }
 
@@ -310,23 +392,27 @@ enum DefaultStage {
 }
 
 model EquityAdjustment {
-  id                String   @id @default(cuid())
+  id                String    @id @default(cuid())
   founderId         String
   companyId         String
   previousEquity    Float
   newEquity         Float
-  delta             Float    // e.g. -0.1
+  delta             Float // e.g. -0.1
   reason            String
   evidence          String?
   agreementClause   String
   verifiedDefaultId String?
   approvedById      String
-  appliedAt         DateTime @default(now())
+  appliedAt         DateTime  @default(now())
+  status            String    @default("PROPOSED")
+  proposedAt        DateTime  @default(now())
+  effectiveAt       DateTime?
   // Immutable record
 
-  founder           Founder  @relation(fields: [founderId], references: [id])
-  company           Company  @relation(fields: [companyId], references: [id])
+  founder Founder @relation(fields: [founderId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
 
+  @@unique([verifiedDefaultId])
   @@map("equity_adjustments")
 }
 
@@ -347,53 +433,78 @@ model WeeklyContribution {
   notes             String?
   createdAt         DateTime @default(now())
 
-  founder           Founder  @relation(fields: [founderId], references: [id])
+  founder Founder @relation(fields: [founderId], references: [id])
 
   @@unique([founderId, weekStart])
   @@map("weekly_contributions")
 }
 
 model TaskExtensionRequest {
-  id            String   @id @default(cuid())
-  taskId        String
-  requestedById String
-  reason        String
-  evidence      String?
-  newDueDate    DateTime
-  status        ExtensionStatus @default(PENDING)
-  decidedById   String?
-  decisionNote  String?
-  decidedAt     DateTime?
-  createdAt     DateTime @default(now())
+  id             String          @id @default(cuid())
+  taskId         String
+  requestedById  String
+  reason         String
+  currentDueDate DateTime?
+  evidence       String?
+  newDueDate     DateTime
+  status         ExtensionStatus @default(PENDING)
+  decidedById    String?
+  decisionNote   String?
+  decidedAt      DateTime?
+  createdAt      DateTime        @default(now())
 
-  task          Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@map("task_extension_requests")
 }
 
 enum ExtensionStatus {
   PENDING
+  MORE_INFO_REQUESTED
   APPROVED
   REJECTED
 }
 
+model ContentSubmission {
+  id            String    @id @default(cuid())
+  companyId     String
+  founderId     String
+  weekStart     DateTime
+  contentType   String
+  title         String
+  evidenceUrl   String
+  notes         String?
+  status        String    @default("AWAITING_REVIEW")
+  reviewerId    String?
+  reviewComment String?
+  submittedAt   DateTime  @default(now())
+  reviewedAt    DateTime?
+  publishedAt   DateTime?
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  founder Founder @relation(fields: [founderId], references: [id], onDelete: Restrict)
+
+  @@index([companyId, weekStart])
+  @@index([founderId, weekStart])
+  @@map("content_submissions")
+}
+
 model Notification {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   companyId   String
-  recipientId String   // Founder id
-  type        String   // TASK_ASSIGNED, DEADLINE_TODAY, OVERDUE, WARNING, etc.
+  recipientId String // Founder id
+  type        String // TASK_ASSIGNED, DEADLINE_TODAY, OVERDUE, WARNING, etc.
   title       String
   body        String?
   link        String?
   readAt      DateTime?
   metadata    Json?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime  @default(now())
 
   @@index([recipientId, readAt])
   @@index([companyId, createdAt])
   @@map("notifications")
 }
-
 
 // ─────────────────────────────────────────────────────────────
 // Audit Log (everything is logged)
@@ -411,34 +522,33 @@ model AuditLog {
   device     String?
   createdAt  DateTime @default(now())
 
-  company    Company  @relation(fields: [companyId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
 
   @@index([companyId, createdAt])
   @@map("audit_logs")
 }
-
 
 // ─────────────────────────────────────────────────────────────
 // Voting / Governance
 // ─────────────────────────────────────────────────────────────
 
 model VoteProposal {
-  id              String   @id @default(cuid())
-  companyId       String
-  createdById     String
-  title           String
-  description     String?
-  category        String   // MAJOR_DECISION, EQUITY_REVIEW, POLICY_CHANGE, FEATURE_ROADMAP, HIRING, FUNDING
-  isAnonymous     Boolean  @default(false)
-  requiredMajority Float   @default(0.5) // 0.5 = simple majority, 0.67 = supermajority
-  status          VoteStatus @default(OPEN)
-  closesAt        DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id               String     @id @default(cuid())
+  companyId        String
+  createdById      String
+  title            String
+  description      String?
+  category         String // MAJOR_DECISION, EQUITY_REVIEW, POLICY_CHANGE, FEATURE_ROADMAP, HIRING, FUNDING
+  isAnonymous      Boolean    @default(false)
+  requiredMajority Float      @default(0.5) // 0.5 = simple majority, 0.67 = supermajority
+  status           VoteStatus @default(OPEN)
+  closesAt         DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
 
-  company         Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  options         VoteOption[]
-  ballots         VoteBallot[]
+  company Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  options VoteOption[]
+  ballots VoteBallot[]
 
   @@map("vote_proposals")
 }
@@ -450,49 +560,48 @@ enum VoteStatus {
 }
 
 model VoteOption {
-  id          String @id @default(cuid())
-  proposalId  String
-  label       String
-  sortOrder   Int    @default(0)
+  id         String @id @default(cuid())
+  proposalId String
+  label      String
+  sortOrder  Int    @default(0)
 
-  proposal    VoteProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
-  ballots     VoteBallot[]
+  proposal VoteProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  ballots  VoteBallot[]
 
   @@map("vote_options")
 }
 
 model VoteBallot {
-  id          String   @id @default(cuid())
-  proposalId  String
-  optionId    String
-  voterId     String   // Founder id
-  createdAt   DateTime @default(now())
+  id         String   @id @default(cuid())
+  proposalId String
+  optionId   String
+  voterId    String // Founder id
+  createdAt  DateTime @default(now())
 
-  proposal    VoteProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
-  option      VoteOption   @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  proposal VoteProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  option   VoteOption   @relation(fields: [optionId], references: [id], onDelete: Cascade)
 
   @@unique([proposalId, voterId]) // one vote per founder per proposal
   @@map("vote_ballots")
 }
-
 
 // ─────────────────────────────────────────────────────────────
 // Investor Portal & Board
 // ─────────────────────────────────────────────────────────────
 
 model Investor {
-  id          String   @id @default(cuid())
-  companyId   String
-  name        String
-  email       String?
-  firm        String?
-  type        String   @default("ANGEL") // ANGEL, VC, STRATEGIC, ADVISOR
-  notes       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(cuid())
+  companyId String
+  name      String
+  email     String?
+  firm      String?
+  type      String   @default("ANGEL") // ANGEL, VC, STRATEGIC, ADVISOR
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  updates     InvestorUpdate[]
+  company Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  updates InvestorUpdate[]
 
   @@map("investors")
 }
@@ -507,7 +616,7 @@ model InvestorUpdate {
   createdById String
   createdAt   DateTime @default(now())
 
-  investor    Investor? @relation(fields: [investorId], references: [id], onDelete: SetNull)
+  investor Investor? @relation(fields: [investorId], references: [id], onDelete: SetNull)
 
   @@map("investor_updates")
 }
@@ -524,7 +633,7 @@ model BoardMember {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@map("board_members")
 }
@@ -541,7 +650,7 @@ model BoardMeeting {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@map("board_meetings")
 }

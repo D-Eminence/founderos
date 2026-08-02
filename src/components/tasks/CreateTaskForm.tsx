@@ -21,7 +21,7 @@ export function CreateTaskForm({ onCreated, onCancel }: Props) {
     title: "",
     description: "",
     priority: "MEDIUM",
-    status: "TODO",
+    status: "ASSIGNED",
     assignedToId: "",
     projectId: "",
     dueDate: "",
@@ -151,7 +151,7 @@ export function CreateTaskForm({ onCreated, onCancel }: Props) {
             onChange={handleChange}
             className="w-full h-11 px-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
           >
-            {TASK_STATUSES.filter((s) => !["ARCHIVED"].includes(s.value)).map(
+            {TASK_STATUSES.filter((s) => ["DRAFT", "ASSIGNED"].includes(s.value)).map(
               (s) => (
                 <option key={s.value} value={s.value}>
                   {s.label}

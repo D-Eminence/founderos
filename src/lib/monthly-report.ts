@@ -101,7 +101,7 @@ export async function buildMonthlyReportForCompany(
       where: {
         companyId,
         dueDate: { lt: end },
-        status: { in: ["TODO", "IN_PROGRESS", "BLOCKED", "REVIEW"] },
+        status: { in: ["ASSIGNED", "ACCEPTED", "IN_PROGRESS", "BLOCKED", "SUBMITTED", "IN_REVIEW", "CHANGES_REQUESTED", "OVERDUE", "DEFAULT_REVIEW"] },
       },
     }),
     prisma.weeklyContribution.findMany({

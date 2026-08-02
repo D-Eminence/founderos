@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { issueEmailOtp } from "@/lib/otp";
+import { hashInvitationToken } from "@/lib/invitations";
 
 const registerSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -13,6 +14,16 @@ const registerSchema = z.object({
     .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
     .regex(/[0-9]/, "Password must contain at least one number"),
   companyName: z.string().min(2, "Company name is required").optional(),
+  companyStage: z.string().min(2, "Company stage is required").optional(),
+  industry: z.string().min(2, "Industry is required").optional(),
+  role: z.string().min(2, "Founder role is required").optional(),
+  primaryResponsibility: z.string().min(3, "Primary responsibility is required").optional(),
+  founderStatus: z.enum(["AVAILABLE", "BUSY", "ON_LEAVE"]),
+  initialEquity: z.coerce.number().positive().max(100).optional(),
+  totalFounders: z.coerce.number().int().min(1).max(50).optional(),
+  country: z.string().min(2, "Country is required"),
+  timeZone: z.string().min(2, "Time zone is required"),
+  invitationToken: z.string().optional(),
 });
 
 /**
@@ -32,7 +43,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { name, email, password, companyName } = parsed.data;
+    const { name, email: rawEmail, password, companyName, companyStage, industry, role, primaryResponsibility, founderStatus, initialEquity, totalFounders, country, timeZone, invitationToken } = parsed.data;
+    const email = rawEmail.toLowerCase().trim();
+    const invitation = invitationToken ? await prisma.founderInvitation.findUnique({ where: { tokenHash: hashInvitationToken(invitationToken) } }) : null;
+    if (invitationToken && (!invitation || invitation.email !== email || invitation.acceptedAt || invitation.revokedAt || invitation.expiresAt < new Date())) {
+      return NextResponse.json({ error: "This invitation is invalid, expired, or belongs to another email" }, { status: 410 });
+    }
+    if (!invitation && (!companyName || !companyStage || !industry || !role || !primaryResponsibility || !initialEquity || !totalFounders)) {
+      return NextResponse.json({ error: "Complete all company and founder setup fields" }, { status: 400 });
+    }
 
     // Check if email already exists
     const existing = await prisma.user.findUnique({ where: { email } });
@@ -61,10 +80,22 @@ export async function POST(req: NextRequest) {
         },
       });
 
+      if (invitation) {
+        const founder = await tx.founder.create({ data: { userId: user.id, companyId: invitation.companyId, name, email, role: invitation.proposedRole, primaryResponsibility: invitation.primaryResponsibility, status: founderStatus, currentEquity: invitation.proposedEquity, country, timeZone } });
+        await tx.founderInvitation.update({ where: { id: invitation.id }, data: { acceptedAt: new Date() } });
+        await tx.auditLog.create({ data: { companyId: invitation.companyId, actorId: user.id, action: "INVITED_USER_REGISTERED", targetType: "FounderInvitation", targetId: invitation.id, metadata: { founderId: founder.id } } });
+        return { user, company: null, founder };
+      }
+
       const company = await tx.company.create({
         data: {
-          name: companyName || `${name.split(" ")[0]}'s Startup`,
+          name: companyName!,
           slug: `startup-${user.id.slice(-8)}-${Date.now().toString(36)}`,
+          stage: companyStage!,
+          industry: industry!,
+          country,
+          timeZone,
+          totalFounders: totalFounders!,
         },
       });
 
@@ -74,8 +105,12 @@ export async function POST(req: NextRequest) {
           companyId: company.id,
           name,
           email,
-          role: "Co-Founder",
-          currentEquity: 20.0,
+          role: role!,
+          primaryResponsibility: primaryResponsibility!,
+          status: founderStatus,
+          currentEquity: initialEquity!,
+          country,
+          timeZone,
           hasCompletedOnboarding: false, // forces onboarding
         },
       });

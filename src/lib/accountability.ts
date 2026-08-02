@@ -44,7 +44,7 @@ const STAGE_MESSAGES: Record<string, { title: string; body: string }> = {
  */
 export async function countDefaults(founderId: string): Promise<number> {
   return prisma.verifiedDefault.count({
-    where: { founderId },
+    where: { founderId, decision: "APPROVED" },
   });
 }
 
@@ -92,6 +92,9 @@ export async function recordVerifiedDefault(params: {
         taskId,
         stage: stage as any,
         notes: notes || `Automatic detection – task overdue with no approved extension`,
+        dueDate: (await tx.task.findUnique({ where: { id: taskId }, select: { dueDate: true } }))?.dueDate,
+        graceEndsAt: new Date(),
+        decision: "PENDING",
         recordedAt: new Date(),
       },
     });
@@ -113,7 +116,7 @@ export async function recordVerifiedDefault(params: {
     let equityAdjustment = null;
 
     // 4th default → equity adjustment
-    if (stage === "EQUITY_ADJUSTMENT_TRIGGER") {
+    if (stage === "EQUITY_ADJUSTMENT_TRIGGER" && actorId === "GOVERNANCE_APPROVED") {
       const founder = await tx.founder.findUnique({ where: { id: founderId } });
       if (founder) {
         const previous = founder.currentEquity;
@@ -127,17 +130,12 @@ export async function recordVerifiedDefault(params: {
             previousEquity: previous,
             newEquity: next,
             delta,
-            reason: "Verified default (4th) – automatic adjustment per Founder Agreement",
+            reason: "Proposed adjustment for a fourth approved verified default",
             agreementClause: "Section 6 – Equity Adjustment",
             verifiedDefaultId: vd.id,
-            approvedById: actorId || "SYSTEM",
-            appliedAt: new Date(),
+            approvedById: actorId || "PENDING_GOVERNANCE_APPROVAL",
+            status: "PROPOSED",
           },
-        });
-
-        await tx.founder.update({
-          where: { id: founderId },
-          data: { currentEquity: next },
         });
 
         await tx.notification.create({
@@ -145,8 +143,8 @@ export async function recordVerifiedDefault(params: {
             companyId,
             recipientId: founderId,
             type: "EQUITY_ADJUSTMENT",
-            title: "Equity adjusted −0.1%",
-            body: `Your equity changed from ${previous}% to ${next}% due to a verified default.`,
+            title: "Equity adjustment proposed",
+            body: `A change from ${previous}% to ${next}% has been proposed and requires governance approval.`,
             link: `/dashboard/equity`,
             metadata: { equityAdjustmentId: equityAdjustment.id, previous, next, delta },
           },
@@ -180,7 +178,7 @@ export async function runOverdueDetection(companyId?: string) {
 
   const where: any = {
     dueDate: { lt: now },
-    status: { in: ["TODO", "IN_PROGRESS", "BLOCKED", "REVIEW"] },
+    status: { in: ["ASSIGNED", "ACCEPTED", "IN_PROGRESS", "BLOCKED", "SUBMITTED", "IN_REVIEW", "CHANGES_REQUESTED", "OVERDUE"] },
   };
   if (companyId) where.companyId = companyId;
 
@@ -206,12 +204,27 @@ export async function runOverdueDetection(companyId?: string) {
     const approvedExt = task.extensionRequests[0];
     if (approvedExt && approvedExt.newDueDate > now) continue;
 
+    if (task.status !== "OVERDUE") {
+      await prisma.$transaction([
+        prisma.task.update({ where: { id: task.id }, data: { status: "OVERDUE" } }),
+        prisma.taskActivity.create({ data: { taskId: task.id, actorId: "SYSTEM", action: "TASK_OVERDUE", metadata: { dueDate: task.dueDate, gracePeriodDays: 3 } } }),
+        prisma.notification.create({ data: { companyId: task.companyId, recipientId: task.assignedToId, type: "TASK_OVERDUE", title: "Task overdue — grace period started", body: "Submit the work or request an exception within three days before default review.", link: `/dashboard/tasks/${task.id}`, metadata: { taskId: task.id, dueDate: task.dueDate } } }),
+      ]);
+      results.push({ taskId: task.id, skipped: true, reason: "Grace period started" });
+      continue;
+    }
+
+    const graceEndsAt = new Date((task.dueDate?.getTime() || now.getTime()) + 3 * 86400000);
+    if (graceEndsAt > now) continue;
+
     const result = await recordVerifiedDefault({
       taskId: task.id,
       founderId: task.assignedToId,
       companyId: task.companyId,
       notes: `Overdue since ${task.dueDate?.toISOString()}`,
     });
+
+    if (!("skipped" in result && result.skipped)) await prisma.task.update({ where: { id: task.id }, data: { status: "DEFAULT_REVIEW" } });
 
     results.push({ taskId: task.id, ...result });
   }
@@ -239,21 +252,12 @@ export async function upsertWeeklyContribution(founderId: string, companyId: str
     },
   });
 
-  // Simple rule: if they had any assigned tasks this week, they must complete them.
-  // If zero assigned tasks, they need content (tracked separately later).
-  const assignedThisWeek = await prisma.task.count({
-    where: {
-      assignedToId: founderId,
-      assignedAt: { lte: weekEnd },
-      OR: [
-        { completedAt: null },
-        { completedAt: { gte: weekStart } },
-      ],
-    },
+  const contentPublished = await prisma.contentSubmission.count({
+    where: { founderId, weekStart, status: { in: ["APPROVED", "PUBLISHED"] } },
   });
 
-  const requirementMet =
-    assignedThisWeek === 0 ? true : tasksCompleted >= 1; // simplified for v1
+  // Every founder owes one approved company-related contribution every week.
+  const requirementMet = contentPublished >= 1;
 
   return prisma.weeklyContribution.upsert({
     where: {
@@ -265,10 +269,12 @@ export async function upsertWeeklyContribution(founderId: string, companyId: str
       weekStart,
       weekEnd,
       tasksCompleted,
+      contentPublished,
       requirementMet,
     },
     update: {
       tasksCompleted,
+      contentPublished,
       requirementMet,
     },
   });

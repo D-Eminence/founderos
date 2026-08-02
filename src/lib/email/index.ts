@@ -125,6 +125,23 @@ export async function sendPasswordResetEmail(opts: {
   });
 }
 
+export async function sendFounderInvitationEmail(opts: {
+  email: string;
+  inviterName: string;
+  companyName: string;
+  role: string;
+  equity: number;
+  invitationUrl: string;
+  message?: string;
+}) {
+  return sendEmail({
+    to: opts.email,
+    subject: `${opts.inviterName} invited you to join ${opts.companyName} on FounderOS`,
+    text: `You have been invited to join ${opts.companyName} as ${opts.role} with a proposed ${opts.equity}% equity allocation.\n\n${opts.message || ""}\n\nReview invitation: ${opts.invitationUrl}`,
+    html: `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px"><h2 style="color:#0F766E">Join ${opts.companyName}</h2><p>${opts.inviterName} invited you to join the founder workspace.</p><div style="padding:16px;background:#f4f4f5;border-radius:8px"><p><b>Role:</b> ${opts.role}</p><p><b>Proposed equity:</b> ${opts.equity}%</p>${opts.message ? `<p><b>Message:</b> ${opts.message}</p>` : ""}</div><p style="margin:28px 0"><a href="${opts.invitationUrl}" style="background:#0F766E;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:600">Review invitation</a></p><p style="color:#71717A">This invitation expires automatically and can only be accepted once.</p></div>`,
+  });
+}
+
 export async function sendNotificationEmail(opts: {
   email: string;
   title: string;

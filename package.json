@@ -5,12 +5,14 @@
   "scripts": {
     "dev": "prisma generate && next dev",
     "build": "node scripts/prepare-production-schema.mjs && prisma generate --schema prisma/schema.production.prisma && next build",
-    "start": "node scripts/prepare-production-schema.mjs && prisma db push --schema prisma/schema.production.prisma && next start -H 0.0.0.0 -p ${PORT:-3000}",
+    "start": "node scripts/prepare-production-schema.mjs && prisma migrate deploy --schema prisma/schema.production.prisma && next start -H 0.0.0.0 -p ${PORT:-3000}",
     "lint": "eslint",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
-    "db:prepare:production": "node scripts/prepare-production-schema.mjs"
+    "db:prepare:production": "node scripts/prepare-production-schema.mjs",
+    "db:audit": "node scripts/audit-data.mjs",
+    "test:smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",

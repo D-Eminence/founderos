@@ -26,7 +26,7 @@ export function TaskCard({ task }: TaskCardProps) {
   const isOverdue =
     task.dueDate &&
     new Date(task.dueDate) < new Date() &&
-    !["COMPLETED", "ARCHIVED", "REJECTED"].includes(task.status);
+    !["COMPLETED", "ARCHIVED", "DEFAULTED"].includes(task.status);
 
   return (
     <Link

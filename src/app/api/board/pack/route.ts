@@ -73,7 +73,7 @@ export async function GET() {
       prisma.task.findMany({
         where: {
           companyId,
-          status: { in: ["TODO", "IN_PROGRESS", "BLOCKED", "REVIEW"] },
+          status: { in: ["ASSIGNED", "ACCEPTED", "IN_PROGRESS", "BLOCKED", "SUBMITTED", "IN_REVIEW", "CHANGES_REQUESTED", "OVERDUE", "DEFAULT_REVIEW"] },
         },
         orderBy: { dueDate: "asc" },
         take: 20,

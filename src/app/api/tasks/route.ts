@@ -8,8 +8,8 @@ const createTaskSchema = z.object({
   description: z.string().optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).default("MEDIUM"),
   status: z
-    .enum(["TODO", "IN_PROGRESS", "BLOCKED", "REVIEW", "COMPLETED", "REJECTED", "ARCHIVED"])
-    .default("TODO"),
+    .enum(["DRAFT", "ASSIGNED"])
+    .default("ASSIGNED"),
   assignedToId: z.string().min(1, "Assignee is required"),
   projectId: z.string().max(120).optional(),
   dueDate: z.string().datetime().optional().nullable(),
@@ -114,6 +114,8 @@ export async function POST(req: NextRequest) {
           assignedToId: data.assignedToId,
           projectId: data.projectId || null,
           dueDate: data.dueDate ? new Date(data.dueDate) : null,
+          originalDueDate: data.dueDate ? new Date(data.dueDate) : null,
+          reviewerId: founder.id,
           estimatedHours: data.estimatedHours,
           acceptanceCriteria: data.acceptanceCriteria,
           deliverables: data.deliverables,
@@ -145,6 +147,18 @@ export async function POST(req: NextRequest) {
           targetType: "Task",
           targetId: created.id,
           metadata: { title: data.title, assignedToId: data.assignedToId },
+        },
+      });
+
+      await tx.notification.create({
+        data: {
+          companyId: founder.companyId,
+          recipientId: assignee.id,
+          type: "TASK_ASSIGNED",
+          title: `Task assigned: ${data.title}`,
+          body: `${founder.name} assigned this task to you.`,
+          link: `/dashboard/tasks/${created.id}`,
+          metadata: { taskId: created.id },
         },
       });
 

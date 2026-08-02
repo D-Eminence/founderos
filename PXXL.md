@@ -14,8 +14,8 @@ FounderOS is configured as a Node.js / Next.js web service.
 - Health endpoint: `/api/health`
 
 The build generates a PostgreSQL Prisma schema from the local SQLite schema. The start
-command runs `prisma db push` against that generated schema before starting Next.js. This
-safely applies the current schema on a new database and is repeatable across deployments.
+command runs `prisma migrate deploy` against that generated schema before starting Next.js.
+Committed migrations are repeatable and preserve existing production records.
 
 ## Required environment variables
 
