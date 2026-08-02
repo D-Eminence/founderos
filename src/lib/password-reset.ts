@@ -65,8 +65,15 @@ export async function resetPassword(rawToken: string, password: string) {
 
   try {
     await prisma.$transaction([
-      prisma.user.update({ where: { email }, data: { password: passwordHash } }),
+      // Possession of the emailed reset token proves control of this address.
+      // Mark it verified as part of the same atomic password update so accounts
+      // that missed their signup OTP are not locked out after a valid reset.
+      prisma.user.update({
+        where: { email },
+        data: { password: passwordHash, emailVerified: new Date() },
+      }),
       prisma.verificationToken.deleteMany({ where: { identifier: record.identifier } }),
+      prisma.verificationToken.deleteMany({ where: { identifier: email } }),
     ]);
     return true;
   } catch {
