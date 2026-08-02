@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { BackLink } from "@/components/navigation/BackLink";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -43,6 +44,7 @@ export default function ResetPasswordPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--color-background)] px-6">
       <div className="w-full max-w-md">
+        <BackLink href="/login" label="Back to sign in" className="mb-4" />
         <div className="mb-8 text-center">
           <Link href="/" className="text-2xl font-bold text-[var(--color-text-primary)]">FounderOS</Link>
           <h1 className="mt-6 text-xl font-semibold">Choose a new password</h1>

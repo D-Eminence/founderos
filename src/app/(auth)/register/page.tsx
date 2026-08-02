@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { BackLink } from "@/components/navigation/BackLink";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -84,6 +85,11 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--color-background)] px-6 py-12">
       <div className="w-full max-w-2xl">
+        <BackLink
+          href={invited ? `/invite/${form.invitationToken}` : "/"}
+          label={invited ? "Back to invitation" : "Back to home"}
+          className="mb-4"
+        />
         <div className="text-center mb-8">
           <Link
             href="/"

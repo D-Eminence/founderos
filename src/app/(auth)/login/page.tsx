@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { BackLink } from "@/components/navigation/BackLink";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -51,6 +52,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--color-background)] px-6">
       <div className="w-full max-w-md">
+        <BackLink href="/" label="Back to home" className="mb-4" />
         <div className="text-center mb-8">
           <Link href="/" className="text-2xl font-bold text-[var(--color-text-primary)]">
             FounderOS

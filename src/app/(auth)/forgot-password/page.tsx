@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { BackLink } from "@/components/navigation/BackLink";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -34,6 +35,7 @@ export default function ForgotPasswordPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--color-background)] px-6">
       <div className="w-full max-w-md">
+        <BackLink href="/login" label="Back to sign in" className="mb-4" />
         <div className="mb-8 text-center">
           <Link href="/" className="text-2xl font-bold text-[var(--color-text-primary)]">FounderOS</Link>
           <h1 className="mt-6 text-xl font-semibold">Forgot your password?</h1>
@@ -47,7 +49,6 @@ export default function ForgotPasswordPage() {
           {error && <p role="alert" className="text-sm text-[var(--color-danger)]">{error}</p>}
           {message && <p role="status" className="text-sm text-emerald-700">{message}</p>}
           <button type="submit" disabled={loading} className="h-11 w-full rounded-lg bg-[var(--color-primary)] text-sm font-semibold text-white disabled:opacity-50">{loading ? "Sending..." : "Send reset link"}</button>
-          <Link href="/login" className="block text-center text-sm font-medium text-[var(--color-primary)] hover:underline">Back to sign in</Link>
         </form>
       </div>
     </div>
