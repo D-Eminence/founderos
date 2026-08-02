@@ -116,7 +116,7 @@ export async function sendOtpEmail(opts: { email: string; code: string }) {
     to: opts.email,
     subject: `${opts.code} is your FounderOS verification code`,
     text: `Your FounderOS verification code is ${opts.code}. It expires in 10 minutes.`,
-    html: `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px"><h2 style="color:#0F766E">Verify your email</h2><p>Enter this code in FounderOS:</p><div style="font-size:32px;font-weight:700;letter-spacing:8px;padding:18px 0">${opts.code}</div><p style="color:#71717A">This code expires in 10 minutes. If you did not request it, you can ignore this email.</p></div>`,
+    html: `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px"><h2 style="color:#176ED3">Verify your email</h2><p>Enter this code in FounderOS:</p><div style="font-size:32px;font-weight:700;letter-spacing:8px;padding:18px 0">${opts.code}</div><p style="color:#71717A">This code expires in 10 minutes. If you did not request it, you can ignore this email.</p></div>`,
   });
 }
 
@@ -128,7 +128,7 @@ export async function sendPasswordResetEmail(opts: {
     to: opts.email,
     subject: "Reset your FounderOS password",
     text: `Reset your FounderOS password using this link: ${opts.resetUrl}\n\nThis link expires in 30 minutes. If you did not request a reset, you can ignore this email.`,
-    html: `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px"><h2 style="color:#0F766E">Reset your password</h2><p>We received a request to reset your FounderOS password.</p><p style="margin:28px 0"><a href="${opts.resetUrl}" style="background:#0F766E;color:white;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:600">Choose a new password</a></p><p style="color:#71717A">This link expires in 30 minutes and can only be used once. If you did not request it, you can ignore this email.</p></div>`,
+    html: `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px"><h2 style="color:#176ED3">Reset your password</h2><p>We received a request to reset your FounderOS password.</p><p style="margin:28px 0"><a href="${opts.resetUrl}" style="background:#176ED3;color:white;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:600">Choose a new password</a></p><p style="color:#71717A">This link expires in 30 minutes and can only be used once. If you did not request it, you can ignore this email.</p></div>`,
   });
 }
 
@@ -145,7 +145,7 @@ export async function sendFounderInvitationEmail(opts: {
     to: opts.email,
     subject: `${opts.inviterName} invited you to join ${opts.companyName} on FounderOS`,
     text: `You have been invited to join ${opts.companyName} as ${opts.role} with a proposed ${opts.equity}% equity allocation.\n\n${opts.message || ""}\n\nReview invitation: ${opts.invitationUrl}`,
-    html: `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px"><h2 style="color:#0F766E">Join ${opts.companyName}</h2><p>${opts.inviterName} invited you to join the founder workspace.</p><div style="padding:16px;background:#f4f4f5;border-radius:8px"><p><b>Role:</b> ${opts.role}</p><p><b>Proposed equity:</b> ${opts.equity}%</p>${opts.message ? `<p><b>Message:</b> ${opts.message}</p>` : ""}</div><p style="margin:28px 0"><a href="${opts.invitationUrl}" style="background:#0F766E;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:600">Review invitation</a></p><p style="color:#71717A">This invitation expires automatically and can only be accepted once.</p></div>`,
+    html: `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px"><h2 style="color:#176ED3">Join ${opts.companyName}</h2><p>${opts.inviterName} invited you to join the founder workspace.</p><div style="padding:16px;background:#f4f4f5;border-radius:8px"><p><b>Role:</b> ${opts.role}</p><p><b>Proposed equity:</b> ${opts.equity}%</p>${opts.message ? `<p><b>Message:</b> ${opts.message}</p>` : ""}</div><p style="margin:28px 0"><a href="${opts.invitationUrl}" style="background:#176ED3;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:600">Review invitation</a></p><p style="color:#71717A">This invitation expires automatically and can only be accepted once.</p></div>`,
   });
 }
 
@@ -164,10 +164,10 @@ export async function sendNotificationEmail(opts: {
     text: `${opts.title}\n\n${opts.body || ""}\n\nOpen: ${link}`,
     html: `
       <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">
-        <h2 style="color: #0F766E;">${opts.title}</h2>
+        <h2 style="color: #176ED3;">${opts.title}</h2>
         <p style="color: #3f3f46; line-height: 1.5;">${opts.body || ""}</p>
         <p style="margin-top: 24px;">
-          <a href="${link}" style="background: #0F766E; color: white; padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: 600;">
+          <a href="${link}" style="background: #176ED3; color: white; padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: 600;">
             Open in FounderOS
           </a>
         </p>
@@ -197,7 +197,7 @@ export async function sendMonthlyReportEmail(opts: {
     text: `Your FounderOS monthly report for ${opts.periodLabel} is attached.\n\nOpen the dashboard: ${appUrl}/dashboard`,
     html: `
       <div style="font-family: system-ui, sans-serif; max-width: 520px; margin: 0 auto;">
-        <div style="background: #0F766E; color: white; padding: 20px 24px; border-radius: 12px 12px 0 0;">
+        <div style="background: #176ED3; color: white; padding: 20px 24px; border-radius: 12px 12px 0 0;">
           <h1 style="margin: 0; font-size: 18px;">Monthly Report</h1>
           <p style="margin: 6px 0 0; opacity: 0.9; font-size: 14px;">${opts.companyName} · ${opts.periodLabel}</p>
         </div>
@@ -207,7 +207,7 @@ export async function sendMonthlyReportEmail(opts: {
             equity changes, verified defaults, and open work for the period.
           </p>
           <p style="margin: 0 0 24px;">
-            <a href="${appUrl}/dashboard" style="background: #0F766E; color: white; padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">
+            <a href="${appUrl}/dashboard" style="background: #176ED3; color: white; padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">
               Open FounderOS
             </a>
           </p>

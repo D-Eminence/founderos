@@ -11,11 +11,11 @@ export const colors = {
   border: "#E4E4E7",
   borderStrong: "#D4D4D8",
 
-  primary: "#0F766E",
-  primaryHover: "#0D9488",
-  primarySoft: "#CCFBF1",
-  accent: "#14B8A6",
-  accentSoft: "#F0FDFA",
+  primary: "#176ED3",
+  primaryHover: "#1259AB",
+  primarySoft: "#E8F1FC",
+  accent: "#176ED3",
+  accentSoft: "#EDF5FD",
 
   textPrimary: "#18181B",
   textSecondary: "#71717A",
@@ -34,11 +34,11 @@ export const darkColors = {
   border: "#3F3F46",
   borderStrong: "#52525B",
 
-  primary: "#14B8A6",
-  primaryHover: "#2DD4BF",
-  primarySoft: "#134E4A",
-  accent: "#2DD4BF",
-  accentSoft: "#042F2E",
+  primary: "#176ED3",
+  primaryHover: "#3687E5",
+  primarySoft: "#102E52",
+  accent: "#176ED3",
+  accentSoft: "#0E2948",
 
   textPrimary: "#FAFAFA",
   textSecondary: "#A1A1AA",

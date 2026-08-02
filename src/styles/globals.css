@@ -15,12 +15,12 @@ html { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSyst
   --color-border: #E4E4E7;
   --color-border-strong: #D4D4D8;
 
-  /* Primary (Teal) */
-  --color-primary: #0F766E;
-  --color-primary-hover: #0D9488;
-  --color-primary-soft: #CCFBF1;
-  --color-accent: #14B8A6;
-  --color-accent-soft: #F0FDFA;
+  /* Primary brand blue: rgba(23, 110, 211, 1) */
+  --color-primary: #176ED3;
+  --color-primary-hover: #1259AB;
+  --color-primary-soft: #E8F1FC;
+  --color-accent: #176ED3;
+  --color-accent-soft: #EDF5FD;
 
   /* Text */
   --color-text-primary: #18181B;
@@ -55,11 +55,11 @@ html { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSyst
   --color-text-primary: #FAFAFA;
   --color-text-secondary: #A1A1AA;
   --color-text-tertiary: #71717A;
-  --color-primary: #14B8A6;
-  --color-primary-hover: #2DD4BF;
-  --color-primary-soft: #134E4A;
-  --color-accent: #2DD4BF;
-  --color-accent-soft: #042F2E;
+  --color-primary: #176ED3;
+  --color-primary-hover: #3687E5;
+  --color-primary-soft: #102E52;
+  --color-accent: #176ED3;
+  --color-accent-soft: #0E2948;
 }
 
 /* Base */

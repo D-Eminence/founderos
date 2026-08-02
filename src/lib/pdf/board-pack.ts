@@ -56,7 +56,7 @@ export type BoardPackData = {
   }>;
 };
 
-const TEAL = "#0F766E";
+const TEAL = "#176ED3";
 const TEXT = "#18181B";
 const MUTED = "#71717A";
 const BORDER = "#E4E4E7";
@@ -108,7 +108,7 @@ export function generateBoardPackPdf(data: BoardPackData): Promise<Buffer> {
     doc.text("Board Pack", margin, 40, { width: contentWidth });
     doc.fontSize(12).font("Helvetica");
     doc.text(data.companyName, margin, 70, { width: contentWidth });
-    doc.fontSize(9).fillColor("#CCFBF1");
+    doc.fontSize(9).fillColor("#E8F1FC");
     doc.text(
       `Generated ${formatDateTime(data.generatedAt)} · Prepared by ${data.generatedBy}`,
       margin,
