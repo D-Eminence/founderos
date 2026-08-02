@@ -11,7 +11,7 @@ import { recomputeCompanyScores } from "@/lib/contribution-score";
  *   Authorization: Bearer <CRON_SECRET>
  *   or ?secret=<CRON_SECRET>
  *
- * Example (Vercel cron / external scheduler):
+ * Example (Pxxl cron / external scheduler):
  *   0 * * * *  curl -H "Authorization: Bearer $CRON_SECRET" https://app/api/cron/detect
  */
 export async function GET(req: NextRequest) {
